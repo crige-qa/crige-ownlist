@@ -7,6 +7,10 @@ All notable changes to this template are documented here. The format follows
 Updating a deployed copy: see the [Updating](README.md#updating) section in
 the README.
 
+## Packaged for Crige
+
+See "Packaged for Crige" in the README.
+
 ## [1.4.0] - 2026-09-23
 
 ### Changed

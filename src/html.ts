@@ -1,8 +1,9 @@
 // Minimal, dependency-free HTML for the two public pages and confirmations.
-import { EXTRA_FIELDS } from "./fields";
+import { EXTRA_FIELDS } from "./fields.ts";
 
-const escAttr = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escAttr = escapeHtml;
 
 // Render developer-defined extra fields (from src/fields.ts) as inputs.
 function fieldInputs(): string {
@@ -12,7 +13,7 @@ function fieldInputs(): string {
   }).join("\n       ");
 }
 
-const STYLE = `
+export const STYLE = `
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center;
@@ -48,7 +49,7 @@ const STYLE = `
 function shell(title: string, inner: string, script = ""): string {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${title}</title><style>${STYLE}</style></head>
+<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head>
 <body><main class="card">${inner}</main>${script ? `<script>${script}</script>` : ""}</body></html>`;
 }
 
@@ -77,16 +78,11 @@ function creditLine(url?: string): string {
     : "";
 }
 
-// Turnstile widget markup + loader, rendered only when a site key is set.
-function turnstile(siteKey?: string): string {
-  return siteKey
-    ? `<div class="cf-turnstile" data-sitekey="${siteKey}" style="margin-top:14px"></div>
-       <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`
-    : "";
-}
+// Honeypot: kept off screen and out of the tab order; only bots fill it in.
+const HONEYPOT = `<div style="position:absolute;left:-10000px" aria-hidden="true"><label>Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>`;
 
 // Client-side submit handler shared by the hosted and embedded forms.
-// Collects every named input (email, name, extra fields, Turnstile token).
+// Collects every named input (email, name, extra fields, honeypot).
 const SUBMIT_JS = `document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   const m = document.getElementById('m');
@@ -97,24 +93,26 @@ const SUBMIT_JS = `document.getElementById('f').addEventListener('submit', async
   const j = await r.json().catch(() => ({}));
   m.textContent = r.ok
     ? (j.pending ? "Almost there — check your inbox to confirm." : "Thanks — you're in!")
-    : j.error === 'failed_captcha' ? "Please complete the verification."
+    : j.error === 'rate_limited' ? "Too many sign-ups from your network. Please try again in an hour."
+    : j.error === 'email_not_configured' ? "Sign-ups aren't open yet. Please try again later."
+    : j.error === 'confirmation_send_failed' ? "We couldn't send the confirmation email. Please try again later."
     : j.error === 'missing_field' ? "Please fill in all required fields."
     : "Please check your email address.";
   if (r.ok && !j.pending) e.target.reset();
 });`;
 
-export function signupPage(turnstileSiteKey?: string, privacyUrl?: string, credit?: string): string {
+export function signupPage(listName: string, privacyUrl?: string, credit?: string): string {
   return shell(
-    "Subscribe",
-    `<h1>Subscribe to the newsletter</h1>
+    listName ? `Subscribe to ${listName}` : "Subscribe",
+    `<h1>Subscribe to ${listName ? escapeHtml(listName) : "the newsletter"}</h1>
      <p>Get new posts by email. No spam, unsubscribe anytime.</p>
      <form id="f" class="stack">
        <input name="name" type="text" placeholder="Your name (optional)" aria-label="Name">
        <input name="email" type="email" placeholder="you@example.com" required aria-label="Email">
        ${fieldInputs()}
-       ${turnstile(turnstileSiteKey)}
+       ${HONEYPOT}
        <button>Subscribe</button>
-       <div class="msg" id="m"></div>
+       <div class="msg" id="m" role="status"></div>
        ${privacyLine(privacyUrl)}
      </form>
      ${creditLine(credit)}`,
@@ -124,7 +122,7 @@ export function signupPage(turnstileSiteKey?: string, privacyUrl?: string, credi
 
 // Transparent, chrome-free form for embedding on the user's own site
 // (via <iframe src="/embed"> or the /embed page). Posts to the same origin.
-export function embedPage(turnstileSiteKey?: string, privacyUrl?: string, credit?: string): string {
+export function embedPage(privacyUrl?: string, credit?: string): string {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Subscribe</title>
@@ -139,7 +137,6 @@ export function embedPage(turnstileSiteKey?: string, privacyUrl?: string, credit
   input:focus { outline: none; border-color: #1a1a1a; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08); }
   button { padding: 10px 16px; font: inherit; font-size: 14px; font-weight: 600;
     border: 0; border-radius: 10px; background: #1a1a1a; color: #fff; cursor: pointer; }
-  .cf-turnstile { flex-basis: 100%; }
   .msg { flex-basis: 100%; font-size: 13px; color: #555; min-height: 1em; }
   .fineprint { flex-basis: 100%; font-size: 12px; color: #888; margin: 0; }
   .fineprint a { color: inherit; }
@@ -154,7 +151,7 @@ export function embedPage(turnstileSiteKey?: string, privacyUrl?: string, credit
     <input name="name" type="text" placeholder="Your name (optional)" aria-label="Name">
     <input name="email" type="email" placeholder="you@example.com" required aria-label="Email">
     ${fieldInputs()}
-    ${turnstile(turnstileSiteKey)}
+    ${HONEYPOT}
     <button>Subscribe</button>
     <div class="msg" id="m"></div>
     ${privacyLine(privacyUrl)}
@@ -164,44 +161,9 @@ export function embedPage(turnstileSiteKey?: string, privacyUrl?: string, credit
 </body></html>`;
 }
 
-export function adminPage(hasSenderAddress: boolean): string {
-  return shell(
-    "Send campaign",
-    `<h1>Send a campaign</h1>
-     <p>Paste your email HTML, send a test to yourself, then queue it for
-        everyone — a background job delivers in batches every minute. A footer
-        with the unsubscribe link and your postal address is appended
-        automatically. Merge tags: <code>{{unsubscribe_url}}</code>,
-        <code>{{email}}</code>, <code>{{name}}</code>.</p>
-     ${hasSenderAddress ? "" : `<p class="warn"><code>SENDER_ADDRESS</code> is not set —
-        anti-spam laws (like the US CAN-SPAM Act) require your postal address in
-        marketing email. Add the variable under <em>Settings → Variables and Secrets</em>.</p>`}
-     <form id="f">
-       <label>Admin token</label>
-       <input id="token" type="password" placeholder="your ADMIN_TOKEN" required>
-       <label>Subject</label>
-       <input id="subject" type="text" placeholder="This week's newsletter" required>
-       <label>HTML</label>
-       <textarea id="html" placeholder="<h1>Hello</h1> ... &lt;a href='{{unsubscribe_url}}'&gt;Unsubscribe&lt;/a&gt;"></textarea>
-       <label>Test address</label>
-       <input id="test" type="email" placeholder="you@example.com">
-       <div class="row">
-         <button type="button" class="secondary" onclick="send(true)">Send test</button>
-         <button type="button" onclick="send(false)">Send to all</button>
-       </div>
-       <div class="msg" id="m"></div>
-     </form>`,
-    `async function send(test) {
-       const m = document.getElementById('m'); m.textContent = 'Sending…';
-       const body = { subject: subject.value, html: html.value };
-       if (test) body.testEmail = document.getElementById('test').value;
-       const r = await fetch('/api/send', { method:'POST',
-         headers:{'Content-Type':'application/json','x-admin-token': token.value}, body: JSON.stringify(body) });
-       const j = await r.json().catch(()=>({}));
-       m.textContent = !r.ok ? ('Error: ' + (j.error || r.status))
-         : test ? 'Test sent.' : ('Queued ' + j.queued + ' emails — delivery runs in the background.');
-     }`,
-  );
+/** A short page with no links, for refused admin requests. */
+export function plainPage(title: string, body: string): string {
+  return shell(title, `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p>`);
 }
 
 export function messagePage(title: string, body: string, credit?: string): string {

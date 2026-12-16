@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "uses": [],
+  "auth": { "mode": "crige" },
+  "health": "/api/health",
+  "egress": [
+    { "host": "api.resend.com", "reason": "Sends your newsletter, confirmation and notification emails with your own Resend API key." },
+    { "host": "accounts.crige.com", "reason": "Fetches Crige's public keys to check who is signed in to the admin." }
+  ]
+}

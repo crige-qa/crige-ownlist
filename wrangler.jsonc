@@ -1,0 +1,13 @@
+{
+  "name": "ownlist",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-08",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ownlist-db",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
