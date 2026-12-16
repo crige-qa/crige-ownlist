@@ -167,7 +167,7 @@ export function plainPage(title: string, body: string): string {
 }
 
 export function messagePage(title: string, body: string, credit?: string): string {
-  return shell(title, `<h1>${title}</h1><p>${body} <a href="/">Home</a></p>${creditLine(credit)}`);
+  return shell(title, `<h1>${title}</h1><p>${body} <a href="/subscribe">Home</a></p>${creditLine(credit)}`);
 }
 
 // Confirmation step behind the unsubscribe link: a human clicks the button,

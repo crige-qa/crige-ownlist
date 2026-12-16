@@ -48,7 +48,15 @@ app.use("/api/admin/*", requireCrige);
 
 // ------------------------------------------------------------------ public
 
+// Crige's front only lets signed-in people reach "/"; anonymous visitors arrive on local dev.
 app.get("/", async (c) => {
+  const who = await crigeIdentity(c.req.raw, c.env.CRIGE_APP_ID, c.env.DEV_LOCAL_JWKS);
+  c.header("Cache-Control", "no-store");
+  return c.redirect(who ? "/admin" : "/subscribe", 302);
+});
+
+// The public pages. Anything added for anonymous visitors must also be listed in crige.json auth.public.
+app.get("/subscribe", async (c) => {
   const s = await loadSettings(c.env);
   return c.html(signupPage(s.fromName, s.privacyUrl, credit(s, "signup")));
 });

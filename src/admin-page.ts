@@ -143,7 +143,7 @@ export function adminPage(signedInAs: string): string {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Newsletter admin</title><style>${STYLE}${ADMIN_STYLE}</style></head>
 <body><div class="wrap">
-<header><h1>Newsletter admin</h1><span>Signed in as ${escapeHtml(signedInAs)} · <a href="/" target="_blank">View signup page</a></span></header>
+<header><h1>Newsletter admin</h1><span>Signed in as ${escapeHtml(signedInAs)} · <a href="/subscribe" target="_blank">View signup page</a></span></header>
 <div class="warn" id="warn" role="alert" style="margin-bottom:16px" hidden></div>
 <div class="grid">
   <div class="col">

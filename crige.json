@@ -2,7 +2,8 @@
   "version": 1,
   "uses": [],
   "auth": {
-    "mode": "crige"
+    "mode": "crige",
+    "public": ["/subscribe", "/embed", "/api/subscribe", "/confirm", "/unsubscribe"]
   },
   "health": "/api/health",
   "egress": [

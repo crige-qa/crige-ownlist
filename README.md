@@ -10,6 +10,10 @@ unchanged: see [LICENSE](LICENSE). What changed:
   in batches of 50 through Resend. Close the page and press "Continue sending" later if you like.
 - **Sending is built in** with your own [Resend](https://resend.com) API key, saved on the admin page.
 - **Sign in with Crige** replaces `ADMIN_TOKEN` for `/admin` and `/api/admin/*`.
+- **Public paths.** `crige.json` lets anonymous visitors reach only `/subscribe`, `/embed`,
+  `/api/subscribe`, `/confirm` and `/unsubscribe`. Everything else needs a Crige sign-in.
+- **The sign-up page moved** from `/` to `/subscribe`, so share `<origin>/subscribe`. `/` redirects
+  to `/admin` when you are signed in, otherwise to `/subscribe`.
 - **Settings live in the database** and are edited on the admin page. Double opt-in is on by default.
 - **Removed:** RSS auto-send and Turnstile. A hidden honeypot field and a limit of 10 sign-ups per
   hour per network address (stored only as a salted hash) protect the public form.
@@ -30,12 +34,13 @@ With double opt-in on (the default), visitors cannot sign up until the key and f
 
 | Path | Who | What |
 | --- | --- | --- |
-| `/` | public | Sign-up page |
+| `/subscribe` | public | Sign-up page (share `<origin>/subscribe`) |
+| `/` | signed in with Crige | Redirects to `/admin` (without a sign-in, on local dev: to `/subscribe`) |
 | `/embed` | public | Form for an iframe on your own site |
 | `POST /api/subscribe` | public | Sign up (`email`, optional `name`) |
 | `/confirm` | public | Confirmation link |
 | `/unsubscribe` | public | Unsubscribe page and one-click endpoint |
-| `/api/health` | public | Health check |
+| `/api/health` | no check in the app; not a public path in `crige.json` | Health check |
 | `/admin`, `/api/admin/*` | signed in with Crige | Write, send, export CSV, settings |
 
 ## Good to know
@@ -49,7 +54,7 @@ With double opt-in on (the default), visitors cannot sign up until the key and f
 
 ```
 npm install
-npm test          # sign-in and sending tests
+npm test          # sign-in, public page and sending tests
 npm run check     # type check and dry-run bundle
 npm run dev       # local database and server
 ```
